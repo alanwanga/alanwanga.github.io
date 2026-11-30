@@ -484,7 +484,7 @@
           <div class="bg-gray-900/40 border border-gray-700 rounded-md p-4 mt-5">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex flex-wrap items-center gap-3">
-                <span class="font-semibold text-gray-200">Interactive: Click-to-Box 3D LiDAR Sandbox (DBSCAN)</span>
+                <span class="whitespace-nowrap font-semibold text-gray-200">Try it: DBSCAN click-to-box</span>
                 <label class="inline-flex items-center gap-1.5 text-gray-400">
                   <span>eps</span>
                   <input id="ld-eps" type="range" min="0.25" max="2.20" step="0.05" value="0.80" class="w-24 accent-blue-500 cursor-pointer" />
@@ -504,7 +504,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400 mt-2" aria-live="polite">
               <span id="ld-status"></span>
-              <span class="font-mono text-gray-500" id="ld-count"></span>
+              <span class="whitespace-nowrap text-[11px] text-gray-500" id="ld-count">Frontend-only re-creation &middot; synthetic data</span>
             </div>
           </div>
           <h4 class="text-sm font-bold text-white mt-5 mb-1">Problem</h4>
@@ -513,7 +513,7 @@
           <p class="text-gray-300">Led full-stack development (React/Three.js frontend, Flask/Spring backend) and drove ML-assisted annotation from prototype to production.</p>
           <h4 class="text-sm font-bold text-white mt-4 mb-1">Technical Work</h4>
           <ul class="list-disc pl-5 space-y-1 text-gray-300">
-            <li>Click-to-annotate: fast DBSCAN clustering on k-d trees auto-generates bounding boxes.</li>
+            <li>Click-to-box: crop a local region around the click, run DBSCAN with k-d tree neighbor search on the backend, then fit the box orientation with PCA in bird's-eye view.</li>
             <li>GPU shaders for point coloring plus octree frustum culling: smooth rendering from 1M to <strong class="text-white">10M+ points</strong>.</li>
             <li>Semantic segmentation for point-level classification; real-time AI-assisted interaction.</li>
             <li>Annotator-telemetry dashboards giving operations teams visibility into worker bottlenecks.</li>
@@ -789,7 +789,6 @@
           var ldEps = document.getElementById('ld-eps');
           var ldEpsVal = document.getElementById('ld-eps-val');
           var ldStatus = document.getElementById('ld-status');
-          var ldCount = document.getElementById('ld-count');
           var ldHint = document.getElementById('ld-hint');
 
           var lseed = 42;
@@ -818,17 +817,16 @@
             }
             lobjSeeds.push(s0 + Math.floor(n / 2));
           }
-          addObj(-3.0, 6.8, 1.85, 4.3, 1.45, 0.04, 340);
-          addObj(3.3, 9.0, 2.10, 5.0, 2.00, -0.06, 400);
-          addObj(-0.4, 13.4, 1.75, 4.0, 1.40, 0.02, 290);
+          addObj(-3.0, 6.8, 1.85, 4.3, 1.45, 15 * Math.PI / 180, 340);
+          addObj(3.3, 9.0, 2.10, 5.0, 2.00, -25 * Math.PI / 180, 400);
+          addObj(-0.4, 13.4, 1.75, 4.0, 1.40, 35 * Math.PI / 180, 290);
           addObj(5.1, 5.1, 0.58, 0.58, 1.75, 0, 110);
           addObj(-5.3, 4.8, 0.55, 0.55, 1.68, 0, 105);
           [-7.6, 7.6].forEach(function (side) {
             for (var y = 2.0; y <= 17.0; y += 0.25) lpts.push({ x: side + lrandn() * 0.06, y: y, z: 0.10 + lrand() * 0.06, ground: true });
           });
-          ldCount.textContent = lpts.length.toLocaleString() + ' synthetic pts';
 
-          var lyaw = -0.44, lpitch = 0.46, ldist = 19.2, lboxes = [], lactive = -1, llastSeed = lobjSeeds[0];
+          var lyaw = 0.44, lpitch = 0.46, ldist = 19.2, lboxes = [], lactive = -1, llastSeed = lobjSeeds[0];
           var lW = 600, lH = 290, lproj = [];
 
           function ldbscan(seedIdx, eps) {
@@ -854,13 +852,29 @@
               if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
               if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
             });
-            return { seedIdx: seedIdx, eps: eps, cluster: cl, bbox: { minX: minX - 0.08, maxX: maxX + 0.08, minY: minY - 0.08, maxY: maxY + 0.08, minZ: Math.max(0, minZ - 0.15), maxZ: maxZ + 0.08 } };
+            return { seedIdx: seedIdx, eps: eps, cluster: cl, obb: lfitObb(cl), bbox: { minX: minX - 0.08, maxX: maxX + 0.08, minY: minY - 0.08, maxY: maxY + 0.08, minZ: Math.max(0, minZ - 0.15), maxZ: maxZ + 0.08 } };
+          }
+          function lfitObb(cl) {
+            var xs = [], ys = [], minZ = 1e9, maxZ = -1e9;
+            cl.forEach(function (i) { var p = lpts[i]; xs.push(p.x); ys.push(p.y); if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z; });
+            var best = null;
+            for (var d = 0; d < 90; d++) {
+              var a = d * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+              for (var k = 0; k < xs.length; k++) {
+                var u = xs[k] * c + ys[k] * sn, v = -xs[k] * sn + ys[k] * c;
+                if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
+              }
+              var area = (u1 - u0) * (v1 - v0);
+              if (!best || area < best.area) best = { area: area, a: a, c: c, sn: sn, u0: u0, u1: u1, v0: v0, v1: v1 };
+            }
+            var cu = (best.u0 + best.u1) / 2, cv = (best.v0 + best.v1) / 2, pad = 0.06;
+            return { cx: cu * best.c - cv * best.sn, cy: cu * best.sn + cv * best.c, yaw: best.a, hu: (best.u1 - best.u0) / 2 + pad, hv: (best.v1 - best.v0) / 2 + pad, pad: pad, minZ: Math.max(0, minZ - 0.15), maxZ: maxZ + 0.08 };
           }
           function lproject(x, y, z) {
             var cx = x, cy = y - 8.2, cz = z - 0.6;
             var c1 = Math.cos(lyaw), s1 = Math.sin(lyaw), rx = cx * c1 - cy * s1, ry = cx * s1 + cy * c1;
-            var c2 = Math.cos(lpitch), s2 = Math.sin(lpitch), py = ry * c2 + cz * s2, pz = -ry * s2 + cz * c2;
-            var czm = ldist - py; if (czm < 1) return null;
+            var c2 = Math.cos(lpitch), s2 = Math.sin(lpitch), py = ry * c2 - cz * s2, pz = ry * s2 + cz * c2;
+            var czm = ldist + py; if (czm < 1) return null;
             var fov = Math.min(lW, lH) * 1.35;
             return { sx: lW * 0.5 + (rx * fov) / czm, sy: lH * 0.56 - (pz * fov) / czm };
           }
@@ -885,8 +899,11 @@
             }
             var edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
             lboxes.forEach(function (b, bi) {
-              var g = b.bbox;
-              var cs = [[g.minX,g.minY,g.minZ],[g.maxX,g.minY,g.minZ],[g.maxX,g.maxY,g.minZ],[g.minX,g.maxY,g.minZ],[g.minX,g.minY,g.maxZ],[g.maxX,g.minY,g.maxZ],[g.maxX,g.maxY,g.maxZ],[g.minX,g.maxY,g.maxZ]].map(function (c) { return lproject(c[0], c[1], c[2]); });
+              var o = b.obb, oc = Math.cos(o.yaw), os = Math.sin(o.yaw);
+              var cs = [[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(function (k) {
+                var u = k[0] * o.hu, v = k[1] * o.hv;
+                return lproject(o.cx + u * oc - v * os, o.cy + u * os + v * oc, k[2] ? o.maxZ : o.minZ);
+              });
               if (cs.some(function (k) { return !k; })) return;
               lctx.strokeStyle = bi === lactive ? '#38bdf8' : '#22c55e';
               lctx.lineWidth = bi === lactive ? 2 : 1.4;
@@ -896,11 +913,23 @@
             });
           }
           function lupdateStatus() {
+            if (lpending) { ldStatus.innerHTML = 'Clustering &amp; fitting box orientation&hellip;' + (lboxes.length ? ' <span class="text-gray-500">(' + lboxes.length + ' done)</span>' : ''); return; }
             if (!lboxes.length) { ldStatus.textContent = '0 boxes — click any vehicle or pedestrian to run DBSCAN.'; return; }
-            var b = lboxes[lactive >= 0 ? lactive : lboxes.length - 1], g = b.bbox;
-            ldStatus.innerHTML = '<strong class="text-white">' + lboxes.length + ' box' + (lboxes.length > 1 ? 'es' : '') + '</strong> &middot; Active: <span class="font-mono">' + (g.maxY - g.minY).toFixed(1) + '&times;' + (g.maxX - g.minX).toFixed(1) + '&times;' + (g.maxZ - g.minZ).toFixed(1) + 'm</span> (' + b.cluster.size + ' pts, eps=' + b.eps.toFixed(2) + 'm)';
+            var b = lboxes[lactive >= 0 ? lactive : lboxes.length - 1], o = b.obb;
+            var L = (Math.max(o.hu, o.hv) - o.pad) * 2, Wd = (Math.min(o.hu, o.hv) - o.pad) * 2;
+            var hd = ((o.hu >= o.hv ? o.yaw : o.yaw + Math.PI / 2) * 180 / Math.PI) - 90; hd = Math.round(((hd % 180) + 270) % 180 - 90);
+            var yawTxt = L > 1.5 ? ', heading ' + hd + '&deg;' : '';
+            ldStatus.innerHTML = '<strong class="text-white">' + lboxes.length + ' box' + (lboxes.length > 1 ? 'es' : '') + '</strong> &middot; Active: <span class="font-mono">' + L.toFixed(1) + '&times;' + Wd.toFixed(1) + '&times;' + (o.maxZ - o.minZ).toFixed(1) + 'm' + yawTxt + '</span> (' + b.cluster.size + ' pts, eps=' + b.eps.toFixed(2) + 'm)';
           }
-          function laddBox(seedIdx, eps) {
+          var lpending = 0;
+          var lgen = 0;
+          function laddBox(seedIdx, eps, delay, instant) {
+            if (!instant) {
+              lpending++; lupdateStatus();
+              var gen = lgen;
+              setTimeout(function () { if (gen !== lgen) return; lpending--; laddBox(seedIdx, eps, 0, true); }, (delay || 0) + 350 + Math.random() * 250);
+              return;
+            }
             var res = ldbscan(seedIdx, eps), rep = -1;
             for (var i = 0; i < lboxes.length; i++) {
               var ov = 0; res.cluster.forEach(function (p) { if (lboxes[i].cluster.has(p)) ov++; });
@@ -936,11 +965,11 @@
             if (lboxes.length && llastSeed >= 0) { lboxes[lactive >= 0 ? lactive : lboxes.length - 1] = ldbscan(llastSeed, v); lupdateStatus(); ldraw(); }
           });
           document.getElementById('ld-box-all').addEventListener('click', function () {
-            var v = parseFloat(ldEps.value); lboxes = []; lobjSeeds.forEach(function (idx) { laddBox(idx, v); }); ldHint.style.opacity = '0';
+            lgen++; lpending = 0; var v = parseFloat(ldEps.value); lboxes = []; lactive = -1; ldraw(); lobjSeeds.forEach(function (idx, k) { laddBox(idx, v, k * 450); }); ldHint.style.opacity = '0';
           });
-          document.getElementById('ld-clear').addEventListener('click', function () { lboxes = []; lactive = -1; lupdateStatus(); ldraw(); });
+          document.getElementById('ld-clear').addEventListener('click', function () { lgen++; lpending = 0; lboxes = []; lactive = -1; lupdateStatus(); ldraw(); });
           window.addEventListener('resize', ldraw);
-          laddBox(lobjSeeds[0], parseFloat(ldEps.value));
+          laddBox(lobjSeeds[0], parseFloat(ldEps.value), 0, true);
         }
       })();
     </script>
