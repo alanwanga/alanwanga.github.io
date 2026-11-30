@@ -307,7 +307,6 @@
           <div class="bg-gray-900/40 border border-gray-700 rounded-md p-4 mt-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="text-xs font-semibold text-gray-200">Interactive: Simplex ablation under live Gemini planning (30 runs per arm)</p>
-              <button id="tg-replay" type="button" class="text-[11px] px-2 py-0.5 rounded border border-gray-600 text-gray-300 hover:bg-gray-700 transition">Replay</button>
             </div>
             <div class="flex flex-wrap items-center gap-2 mt-3">
               <div class="inline-flex rounded border border-gray-600 overflow-hidden" role="group" aria-label="Safety layers">
@@ -423,7 +422,7 @@
                 <p class="text-xs font-semibold text-gray-200">Before</p>
                 <div class="flex flex-col lg:flex-row lg:items-center gap-2 mt-2">
                   <div class="flex-1 rounded-md border border-gray-600 bg-gray-700/40 text-gray-200 text-xs px-3 py-2">Per-org roles in DB</div>
-                <div class="flex lg:flex-col items-center justify-center gap-1 text-red-300" aria-hidden="true"><span class="lg:hidden">↓</span><span class="text-[11px]">async sync, can drift</span><span class="hidden lg:flex items-center"><span class="w-12 border-t-2 border-dashed border-red-400"></span><span class="text-xs -ml-1">▶</span></span></div>
+                <div class="flex lg:flex-col items-center justify-center gap-1 text-red-300" aria-hidden="true"><span class="lg:hidden">↓</span><span class="text-[11px] whitespace-nowrap">async sync, can drift</span><span class="hidden lg:flex items-center self-stretch"><span class="flex-1 border-t-2 border-dashed border-red-400"></span><span class="text-xs -ml-1">▶</span></span></div>
                   <div class="flex-1 rounded-md border border-gray-600 bg-gray-700/40 text-gray-200 text-xs px-3 py-2">ACL service</div>
                 </div>
               </div>
@@ -492,11 +491,10 @@
                 </label>
               </div>
               <div class="flex items-center gap-1.5">
-                <button id="ld-box-all" type="button" class="px-2.5 py-1 rounded border border-gray-600 text-gray-300 hover:bg-gray-700 transition">Box all</button>
-                <button id="ld-clear" type="button" class="px-2.5 py-1 rounded border border-gray-600 text-gray-300 hover:bg-gray-700 transition">Clear</button>
+                <button id="ld-reset" type="button" class="px-2.5 py-1 rounded border border-gray-600 text-gray-300 hover:bg-gray-700 transition">Reset</button>
               </div>
             </div>
-            <div class="relative rounded-md border border-gray-700 overflow-hidden mt-3 select-none">
+            <div class="relative rounded-md border border-gray-700 overflow-hidden mt-3 select-none transition-colors duration-150 hover:border-blue-500/70 active:border-blue-400">
               <canvas id="ld-canvas" class="w-full block cursor-crosshair" style="height: 290px; touch-action: none;" aria-label="Interactive synthetic 3D LiDAR point cloud. Click any vehicle or pedestrian to run DBSCAN clustering and draw a 3D bounding box. Drag to rotate."></canvas>
               <div id="ld-hint" class="pointer-events-none absolute top-2.5 left-2.5 text-xs px-2.5 py-1 rounded bg-gray-900/85 border border-gray-700 text-gray-200 transition-opacity">
                 Click any vehicle or pedestrian to auto-box &middot; Drag to orbit &middot; Scroll to zoom
@@ -504,7 +502,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400 mt-2" aria-live="polite">
               <span id="ld-status"></span>
-              <span class="whitespace-nowrap text-[11px] text-gray-500" id="ld-count">Frontend-only re-creation &middot; synthetic data</span>
+              <span class="whitespace-nowrap text-[11px] text-gray-500" id="ld-count">Frontend re-creation with synthetic data</span>
             </div>
           </div>
           <h4 class="text-sm font-bold text-white mt-5 mb-1">Problem</h4>
@@ -696,7 +694,7 @@
           }
           btnL.addEventListener('click', function () { setVision(false); });
           btnI.addEventListener('click', function () { setVision(true); });
-          setVision(false);
+          setVision(true);
         }
 
         // ---- Simplex safety ablation toggles ----
@@ -708,7 +706,6 @@
         var pill = document.getElementById('tg-safety-pill');
         var title = document.getElementById('tg-safety-title');
         var desc = document.getElementById('tg-safety-desc');
-        var replay = document.getElementById('tg-replay');
         var raf = null;
 
         function runSafety() {
@@ -778,7 +775,6 @@
             runSafety();
           }
           Array.prototype.forEach.call(armBtns, function (b) { b.addEventListener('click', function () { setArm(b.getAttribute('data-arm')); }); });
-          replay.addEventListener('click', runSafety);
           setArm('both');
         }
 
@@ -826,7 +822,8 @@
             for (var y = 2.0; y <= 17.0; y += 0.25) lpts.push({ x: side + lrandn() * 0.06, y: y, z: 0.10 + lrand() * 0.06, ground: true });
           });
 
-          var lyaw = 0.44, lpitch = 0.46, ldist = 19.2, lboxes = [], lactive = -1, llastSeed = lobjSeeds[0];
+          var LYAW0 = 0.44, LPITCH0 = 0.46, LDIST0 = 19.2;
+          var lyaw = LYAW0, lpitch = LPITCH0, ldist = LDIST0, lboxes = [], lactive = -1, llastSeed = lobjSeeds[0];
           var lW = 600, lH = 290, lproj = [];
 
           function ldbscan(seedIdx, eps) {
@@ -964,10 +961,12 @@
             var v = parseFloat(ldEps.value); ldEpsVal.textContent = v.toFixed(2) + 'm';
             if (lboxes.length && llastSeed >= 0) { lboxes[lactive >= 0 ? lactive : lboxes.length - 1] = ldbscan(llastSeed, v); lupdateStatus(); ldraw(); }
           });
-          document.getElementById('ld-box-all').addEventListener('click', function () {
-            lgen++; lpending = 0; var v = parseFloat(ldEps.value); lboxes = []; lactive = -1; ldraw(); lobjSeeds.forEach(function (idx, k) { laddBox(idx, v, k * 450); }); ldHint.style.opacity = '0';
+          document.getElementById('ld-reset').addEventListener('click', function () {
+            lgen++; lpending = 0; lboxes = []; lactive = -1;
+            lyaw = LYAW0; lpitch = LPITCH0; ldist = LDIST0;
+            ldEps.value = ldEps.defaultValue; ldEpsVal.textContent = parseFloat(ldEps.value).toFixed(2) + 'm';
+            ldHint.style.opacity = '1'; lupdateStatus(); ldraw();
           });
-          document.getElementById('ld-clear').addEventListener('click', function () { lgen++; lpending = 0; lboxes = []; lactive = -1; lupdateStatus(); ldraw(); });
           window.addEventListener('resize', ldraw);
           laddBox(lobjSeeds[0], parseFloat(ldEps.value), 0, true);
         }
