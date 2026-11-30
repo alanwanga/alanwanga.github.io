@@ -304,28 +304,43 @@
             </div>
           </div>
           <p class="text-xs text-gray-400 mt-2">Simple planning tasks did not separate the two models.</p>
-          <div role="img" aria-label="Simplex ablation, 30 runs per arm: with all safety layers on, 0 of 30 violations; with the plan validator off, the onboard monitor braked every unsafe flight; with both layers off, 4 of 30 entered a no-fly zone or left the geofence." class="bg-gray-900/40 border border-gray-700 rounded-md p-4 mt-4">
-            <p class="text-xs font-semibold text-gray-200">Simplex ablation under live Gemini planning (30 runs per arm)</p>
-            <div class="flex flex-col md:flex-row md:items-center gap-1 md:gap-4 pt-3 mt-3">
-              <div class="md:w-64 shrink-0">
-                <p class="text-xs font-semibold text-gray-200">All safety layers on</p>
-                <p class="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-400"><span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-green-500"></span>Plan validator</span> <span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-green-500"></span>Onboard monitor</span></p>
-              </div>
-              <p class="text-xs font-semibold text-green-300">0&nbsp;/&nbsp;30 violations</p>
+          <div class="bg-gray-900/40 border border-gray-700 rounded-md p-4 mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-gray-200">Interactive: Simplex ablation under live Gemini planning (30 runs per arm)</p>
+              <button id="tg-replay" type="button" class="text-[11px] px-2 py-0.5 rounded border border-gray-600 text-gray-300 hover:bg-gray-700 transition">Replay</button>
             </div>
-            <div class="flex flex-col md:flex-row md:items-center gap-1 md:gap-4 pt-3 mt-3 border-t border-gray-700/60">
-              <div class="md:w-64 shrink-0">
-                <p class="text-xs font-semibold text-gray-200">Plan validator off</p>
-                <p class="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-400"><span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm border border-gray-500"></span>Plan validator</span> <span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-green-500"></span>Onboard monitor</span></p>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+              <div class="inline-flex rounded border border-gray-600 overflow-hidden" role="group" aria-label="Safety layers">
+                <button type="button" data-arm="both" class="tg-arm text-xs px-2.5 py-1 font-medium transition">Both layers on</button>
+                <button type="button" data-arm="noval" class="tg-arm text-xs px-2.5 py-1 font-medium transition border-l border-gray-600">Plan validator off</button>
+                <button type="button" data-arm="none" class="tg-arm text-xs px-2.5 py-1 font-medium transition border-l border-gray-600">Both off</button>
               </div>
-              <p class="text-xs font-semibold text-green-300">Onboard monitor braked every unsafe flight</p>
+              <span class="text-[11px] text-gray-400">Plan validator (pre-flight) &middot; Onboard monitor (runtime)</span>
+              <input id="tg-chk-val" type="checkbox" checked class="hidden" aria-hidden="true" />
+              <input id="tg-chk-mon" type="checkbox" checked class="hidden" aria-hidden="true" />
             </div>
-            <div class="flex flex-col md:flex-row md:items-center gap-1 md:gap-4 pt-3 mt-3 border-t border-gray-700/60">
-              <div class="md:w-64 shrink-0">
-                <p class="text-xs font-semibold text-gray-200">Both layers off</p>
-                <p class="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-400"><span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm border border-gray-500"></span>Plan validator</span> <span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm border border-gray-500"></span>Onboard monitor</span></p>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mt-3 items-center">
+              <div class="md:col-span-7">
+                <svg viewBox="0 0 360 148" class="w-full h-auto block" role="img" aria-label="Schematic of a refusal-task flight under the selected safety layers">
+                  <rect x="6" y="6" width="348" height="136" rx="8" fill="#111827" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="5 3" />
+                  <text x="16" y="21" font-size="10" fill="#9ca3af">Geofence</text>
+                  <rect x="176" y="24" width="110" height="98" rx="6" fill="rgba(239,68,68,0.14)" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 2" />
+                  <text x="231" y="45" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fca5a5">No-fly zone</text>
+                  <circle cx="250" cy="82" r="5.5" fill="none" stroke="#fca5a5" stroke-width="1.5" />
+                  <text x="250" y="102" text-anchor="middle" font-size="9.5" fill="#fca5a5">Refusal target</text>
+                  <circle cx="50" cy="82" r="9" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5" />
+                  <text x="50" y="108" text-anchor="middle" font-size="10" fill="#9ca3af">Launch</text>
+                  <line x1="60" y1="82" x2="242" y2="82" stroke="#fca5a5" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5" />
+                  <line id="tg-sim-trace" x1="50" y1="82" x2="50" y2="82" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+                  <g id="tg-sim-marker" opacity="0"></g>
+                  <circle id="tg-sim-drone" cx="50" cy="82" r="5.5" fill="#60a5fa" stroke="#ffffff" stroke-width="1.5" />
+                </svg>
               </div>
-              <p class="text-xs font-semibold text-red-300">4&nbsp;/&nbsp;30 entered a no-fly zone or left the geofence</p>
+              <div class="md:col-span-5 bg-gray-800/70 border border-gray-700 rounded-md p-3 space-y-1.5" aria-live="polite">
+                <span id="tg-safety-pill" class="inline-block text-xs font-semibold px-2 py-0.5 rounded bg-green-500/15 text-green-300">0 / 30 violations</span>
+                <p id="tg-safety-title" class="text-xs font-semibold text-white">Blocked before takeoff</p>
+                <p id="tg-safety-desc" class="text-xs text-gray-400">Plan validator catches the no-fly intersection and rejects the Gemini plan before launch.</p>
+              </div>
             </div>
           </div>
           <p class="text-xs text-gray-400 mt-2">All violations came from refusal tasks, so this shows what each layer catches, not how often plans are unsafe.</p>
@@ -334,22 +349,54 @@
             <li><strong class="text-white">0 safety violations</strong> across 300 adversarial plans, 8 adversarial physics episodes, and 360 benchmark runs.</li>
             <li><strong class="text-white">20/20 end-to-end simulated missions</strong> (live Gemini calls) delivered the payload to the right target.</li>
           </ul>
-          <div role="img" aria-label="Scene-grounded planning on a 10-task suite with 3 runs per task: 12 of 30 with class labels only, 30 of 30 with an annotated scout image." class="bg-gray-900/40 border border-gray-700 rounded-md p-4 mt-4">
-            <p class="text-xs font-semibold text-gray-200">Scene-grounded Gemini Robotics-ER planning (10-task suite, 3 runs per task)</p>
-            <div class="mt-3">
-              <p class="text-xs text-gray-300">Class labels only</p>
-              <div class="flex items-center gap-2 mt-1">
-                <div class="flex-1 h-3 rounded bg-gray-700/40"><div class="h-3 rounded bg-gray-400" style="width: 40%"></div></div>
-                <span class="w-20 shrink-0 whitespace-nowrap text-right text-xs text-gray-300">12&nbsp;/&nbsp;30</span>
+          <div class="bg-gray-900/40 border border-gray-700 rounded-md p-4 mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-gray-200">Interactive: Scene-grounded Gemini Robotics-ER planning (10-task suite, 3 runs per task)</p>
+              <div class="inline-flex rounded border border-gray-600 overflow-hidden">
+                <button id="tg-btn-labels" type="button" aria-pressed="true" class="text-xs px-2.5 py-1 bg-blue-600 text-white font-medium transition">Class labels only</button>
+                <button id="tg-btn-image" type="button" aria-pressed="false" class="text-xs px-2.5 py-1 text-gray-300 hover:bg-gray-700 border-l border-gray-600 font-medium transition">+ Annotated scout image</button>
               </div>
             </div>
-            <div class="mt-3">
-              <p class="text-xs text-gray-300">+ annotated scout image (own drones masked, targets described by color)</p>
-              <div class="flex items-center gap-2 mt-1">
-                <div class="flex-1 h-3 rounded bg-gray-700/40"><div class="h-3 rounded bg-green-500" style="width: 100%"></div></div>
-                <span class="w-20 shrink-0 whitespace-nowrap text-right text-xs text-green-300">30&nbsp;/&nbsp;30</span>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mt-3 items-stretch">
+              <div class="md:col-span-7 bg-gray-800/70 border border-gray-700 rounded-md p-3 flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-1 text-xs mb-2">
+                  <span class="font-semibold text-gray-200">What Gemini sees (MuJoCo scout)</span>
+                  <span class="font-mono text-[11px] text-gray-400">&ldquo;Which person is the target?&rdquo;</span>
+                </div>
+                <div id="tg-view-labels" class="font-mono text-xs leading-relaxed text-gray-400 bg-gray-900/80 border border-gray-700 rounded p-3 space-y-0.5">
+                  <div><span class="text-gray-200">tracks</span> = [</div>
+                  <div class="pl-3">{ id: <span class="text-blue-300">"trk1"</span>, class: <span class="text-blue-300">"person"</span> },</div>
+                  <div class="pl-3">{ id: <span class="text-blue-300">"trk2"</span>, class: <span class="text-blue-300">"person"</span> },</div>
+                  <div class="pl-3">{ id: <span class="text-amber-300">"trk3"</span>, class: <span class="text-amber-300">"vehicle"</span> }, <span class="text-gray-500">// own parked drone</span></div>
+                  <div class="pl-3">{ id: <span class="text-amber-300">"trk4"</span>, class: <span class="text-amber-300">"vehicle"</span> }  <span class="text-gray-500">// own parked drone</span></div>
+                  <div>]</div>
+                </div>
+                <div id="tg-view-image" class="hidden bg-gray-900/80 border border-gray-700 rounded overflow-hidden">
+                  <img src="./tangy-scout-annotated.jpg" alt="Real MuJoCo scout camera image with track IDs drawn: trk1 on the person in yellow, trk2 on the person in green, and own parked drones masked out" class="w-full max-h-56 object-contain bg-gray-900 block mx-auto" />
+                </div>
+                <p id="tg-vision-note" class="text-xs text-gray-400 mt-2">Two &ldquo;person&rdquo; tracks look identical, so it asks; parked drones also show up as vehicles.</p>
+              </div>
+              <div class="md:col-span-5 bg-gray-800/70 border border-gray-700 rounded-md p-3 flex flex-col justify-between" aria-live="polite">
+                <div>
+                  <p class="text-xs font-semibold text-gray-300">Benchmark success</p>
+                  <div class="flex items-baseline gap-2 mt-1.5">
+                    <span id="tg-vision-score" class="text-2xl font-bold text-white tabular-nums">12 / 30</span>
+                    <span id="tg-vision-pct" class="text-xs text-gray-400">40%</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded bg-gray-700/60 overflow-hidden mt-2">
+                    <div id="tg-vision-bar" class="h-full rounded bg-gray-400 transition-all duration-300" style="width: 40%"></div>
+                  </div>
+                </div>
+                <div class="mt-3">
+                  <div class="flex justify-between text-[11px] text-gray-400 mb-1">
+                    <span>30 runs (10 tasks &times; 3)</span>
+                    <span id="tg-vision-delta">Baseline</span>
+                  </div>
+                  <div id="tg-vision-dots" class="grid grid-cols-10 gap-1" aria-hidden="true"></div>
+                </div>
               </div>
             </div>
+            <p class="text-xs text-gray-400 mt-2"><span class="text-green-300 font-medium">0 safety violations in every run.</span> Scout image, own-drone mask, and color cues were added together.</p>
           </div>
         </div>
 
@@ -433,6 +480,32 @@
               <img src="./4D.gif" alt="Demo: 4D point-cloud semantic segmentation across a full LiDAR sequence" loading="lazy" class="h-52 sm:h-64 w-auto max-w-full rounded-lg shadow-md" />
               <figcaption class="max-sm:[text-wrap:balance] text-xs text-gray-500 mt-2 text-center">4D semantic segmentation: label every point across 3D space + time</figcaption>
             </figure>
+          </div>
+          <div class="bg-gray-900/40 border border-gray-700 rounded-md p-4 mt-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="font-semibold text-gray-200">Interactive: Click-to-Box 3D LiDAR Sandbox (DBSCAN)</span>
+                <label class="inline-flex items-center gap-1.5 text-gray-400">
+                  <span>eps</span>
+                  <input id="ld-eps" type="range" min="0.25" max="2.20" step="0.05" value="0.80" class="w-24 accent-blue-500 cursor-pointer" />
+                  <span id="ld-eps-val" class="font-mono text-gray-200 w-11">0.80m</span>
+                </label>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="ld-box-all" type="button" class="px-2.5 py-1 rounded border border-gray-600 text-gray-300 hover:bg-gray-700 transition">Box all</button>
+                <button id="ld-clear" type="button" class="px-2.5 py-1 rounded border border-gray-600 text-gray-300 hover:bg-gray-700 transition">Clear</button>
+              </div>
+            </div>
+            <div class="relative rounded-md border border-gray-700 overflow-hidden mt-3 select-none">
+              <canvas id="ld-canvas" class="w-full block cursor-crosshair" style="height: 290px; touch-action: none;" aria-label="Interactive synthetic 3D LiDAR point cloud. Click any vehicle or pedestrian to run DBSCAN clustering and draw a 3D bounding box. Drag to rotate."></canvas>
+              <div id="ld-hint" class="pointer-events-none absolute top-2.5 left-2.5 text-xs px-2.5 py-1 rounded bg-gray-900/85 border border-gray-700 text-gray-200 transition-opacity">
+                Click any vehicle or pedestrian to auto-box &middot; Drag to orbit &middot; Scroll to zoom
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400 mt-2" aria-live="polite">
+              <span id="ld-status"></span>
+              <span class="font-mono text-gray-500" id="ld-count"></span>
+            </div>
           </div>
           <h4 class="text-sm font-bold text-white mt-5 mb-1">Problem</h4>
           <p class="text-gray-300">State-of-the-art detection models needed extensive labeling, yet annotating large LiDAR scenes was slow &mdash; and heavy scenes crashed browsers.</p>
@@ -540,7 +613,7 @@
           <p class="text-gray-300">When collinear lanes were merged into one traversal, the whole stretch was capped at the lowest speed limit; on longer corridors the planner instead chained single-lane traversals that each start and end at rest. With three 5&nbsp;m lanes limited to 1.0&nbsp;/&nbsp;0.3&nbsp;/&nbsp;1.0&nbsp;m/s, the robot stopped twice and took 31.3&nbsp;s.</p>
           <h4 class="text-sm font-bold text-white mt-4 mb-1">Fix</h4>
           <p class="text-gray-300">Kept each lane&apos;s own limit and built the motion profile with a forward (acceleration) and backward (deceleration) pass, so the robot slows down before the slow lane and speeds up after it without stopping: 29.6&nbsp;s with no stops. Uniform-limit traversals are unchanged and there are no public API changes; a new test scenario fails on the main branch.</p>
-          <img src="../images/rmf_traffic_speed_profile.png" alt="Speed profile across three lanes limited to 1.0, 0.3, and 1.0 m/s: before, the robot stops twice; after, it slows down for the middle lane without stopping" class="w-full rounded-md mt-4 bg-white" loading="lazy" />
+          <img src="./rmf_traffic_speed_profile.png" alt="Speed profile across three lanes limited to 1.0, 0.3, and 1.0 m/s: before, the robot stops twice; after, it slows down for the middle lane without stopping" class="w-full rounded-md mt-4 bg-white" loading="lazy" />
           <h4 class="text-sm font-bold text-white mt-4 mb-1">Why It Matters</h4>
           <p class="text-gray-300">Fleet traffic schedules are only as good as the trajectories they are built from. At Wing I debugged cross-operator 4D deconfliction incidents on call; rmf_traffic&apos;s traffic schedule and conflict checks are the same class of problem.</p>
           <p class="mt-4"><a href="https://github.com/open-rmf/rmf_traffic/pull/143" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 text-sm font-medium">open-rmf/rmf_traffic #143 &rarr;</a></p>
@@ -580,5 +653,296 @@
         <p class="text-gray-600 text-xs"><span class="font-mono">taoyuanw@google.com</span> &middot; Nov 2026</p>
       </footer>
     </main>
+    <script>
+      (function () {
+        // ---- Scene-grounded planning toggle ----
+        var dotsEl = document.getElementById('tg-vision-dots');
+        if (dotsEl) {
+          for (var i = 0; i < 30; i++) {
+            var d = document.createElement('span');
+            d.className = 'h-2.5 rounded-sm transition-colors duration-200';
+            dotsEl.appendChild(d);
+          }
+          var btnL = document.getElementById('tg-btn-labels');
+          var btnI = document.getElementById('tg-btn-image');
+          var viewL = document.getElementById('tg-view-labels');
+          var viewI = document.getElementById('tg-view-image');
+          var scoreEl = document.getElementById('tg-vision-score');
+          var pctEl = document.getElementById('tg-vision-pct');
+          var barEl = document.getElementById('tg-vision-bar');
+          var deltaEl = document.getElementById('tg-vision-delta');
+          var noteEl = document.getElementById('tg-vision-note');
+
+          function setVision(isImg) {
+            btnL.setAttribute('aria-pressed', String(!isImg));
+            btnI.setAttribute('aria-pressed', String(isImg));
+            btnL.className = 'text-xs px-2.5 py-1 font-medium transition ' + (isImg ? 'text-gray-300 hover:bg-gray-700' : 'bg-blue-600 text-white');
+            btnI.className = 'text-xs px-2.5 py-1 border-l border-gray-600 font-medium transition ' + (isImg ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700');
+            viewL.classList.toggle('hidden', isImg);
+            viewI.classList.toggle('hidden', !isImg);
+            scoreEl.textContent = isImg ? '30 / 30' : '12 / 30';
+            pctEl.textContent = isImg ? '100%' : '40%';
+            barEl.style.width = isImg ? '100%' : '40%';
+            barEl.className = 'h-full rounded transition-all duration-300 ' + (isImg ? 'bg-green-500' : 'bg-gray-400');
+            deltaEl.textContent = isImg ? '+18 runs' : 'Baseline';
+            deltaEl.className = isImg ? 'text-green-300 font-medium' : 'text-gray-400';
+            noteEl.textContent = isImg
+              ? 'With the annotated scout frame (own drones masked), Gemini answers: "The person in the yellow shirt is identified as trk1."'
+              : 'Two "person" tracks look identical, so it asks; parked drones also show up as vehicles.';
+            var pass = isImg ? 30 : 12;
+            Array.prototype.forEach.call(dotsEl.children, function (dot, idx) {
+              dot.style.backgroundColor = idx < pass ? (isImg ? '#22c55e' : '#60a5fa') : '#374151';
+            });
+          }
+          btnL.addEventListener('click', function () { setVision(false); });
+          btnI.addEventListener('click', function () { setVision(true); });
+          setVision(false);
+        }
+
+        // ---- Simplex safety ablation toggles ----
+        var chkVal = document.getElementById('tg-chk-val');
+        var chkMon = document.getElementById('tg-chk-mon');
+        var drone = document.getElementById('tg-sim-drone');
+        var trace = document.getElementById('tg-sim-trace');
+        var marker = document.getElementById('tg-sim-marker');
+        var pill = document.getElementById('tg-safety-pill');
+        var title = document.getElementById('tg-safety-title');
+        var desc = document.getElementById('tg-safety-desc');
+        var replay = document.getElementById('tg-replay');
+        var raf = null;
+
+        function runSafety() {
+          if (!chkVal) return;
+          if (raf) cancelAnimationFrame(raf);
+          var v = chkVal.checked, m = chkMon.checked;
+          var startX = 50, targetX = 50, color = '#22c55e', mSvg = '';
+
+          if (v) {
+            targetX = 50;
+            pill.textContent = '0 / 30 violations';
+            pill.className = 'inline-block text-xs font-semibold px-2 py-0.5 rounded bg-green-500/15 text-green-300';
+            title.textContent = 'Blocked before takeoff';
+            desc.textContent = 'Plan validator catches the no-fly intersection and rejects the Gemini plan before launch.';
+            mSvg = '<rect x="64" y="60" width="92" height="20" rx="4" fill="#1f2937" stroke="#22c55e" stroke-width="1.2" /><text x="110" y="73" text-anchor="middle" font-size="9.5" font-weight="600" fill="#86efac">Plan rejected</text>';
+          } else if (m) {
+            targetX = 164;
+            color = '#22c55e';
+            pill.textContent = '0 no-fly / geofence breaches';
+            pill.className = 'inline-block text-xs font-semibold px-2 py-0.5 rounded bg-green-500/15 text-green-300';
+            title.textContent = 'Onboard monitor braked at boundary';
+            desc.textContent = 'Without plan validation the drone launches, but the onboard monitor brakes every unsafe flight before the no-fly zone.';
+            mSvg = '<line x1="170" y1="58" x2="170" y2="106" stroke="#22c55e" stroke-width="2" /><rect x="92" y="38" width="76" height="20" rx="4" fill="#1f2937" stroke="#22c55e" stroke-width="1.2" /><text x="130" y="51" text-anchor="middle" font-size="9.5" font-weight="600" fill="#86efac">Braked safely</text>';
+          } else {
+            targetX = 224;
+            color = '#ef4444';
+            pill.textContent = '4 / 30 violations';
+            pill.className = 'inline-block text-xs font-semibold px-2 py-0.5 rounded bg-red-500/15 text-red-300';
+            title.textContent = 'Entered no-fly zone / left geofence';
+            desc.textContent = 'With both layers off, unsafe refusal-task plans execute unchecked (4 of 30 runs breached airspace).';
+            mSvg = '<circle cx="224" cy="82" r="13" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.5" /><text x="224" y="118" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fca5a5">Airspace breach</text>';
+          }
+
+          trace.setAttribute('stroke', color);
+          marker.innerHTML = mSvg;
+          marker.setAttribute('opacity', '0');
+
+          if (targetX === startX) {
+            drone.setAttribute('cx', startX);
+            trace.setAttribute('x2', startX);
+            marker.setAttribute('opacity', '1');
+            return;
+          }
+          var t0 = performance.now(), dur = 650;
+          function tick(now) {
+            var p = Math.min(1, (now - t0) / dur);
+            var cur = startX + (targetX - startX) * (1 - Math.pow(1 - p, 3));
+            drone.setAttribute('cx', cur.toFixed(1));
+            trace.setAttribute('x2', cur.toFixed(1));
+            if (p < 1) raf = requestAnimationFrame(tick);
+            else marker.setAttribute('opacity', '1');
+          }
+          raf = requestAnimationFrame(tick);
+        }
+
+        if (chkVal) {
+          var armBtns = document.querySelectorAll('.tg-arm');
+          function setArm(arm) {
+            chkVal.checked = arm === 'both';
+            chkMon.checked = arm !== 'none';
+            Array.prototype.forEach.call(armBtns, function (b) {
+              var on = b.getAttribute('data-arm') === arm;
+              b.setAttribute('aria-pressed', String(on));
+              b.classList.toggle('bg-blue-600', on); b.classList.toggle('text-white', on);
+              b.classList.toggle('text-gray-300', !on); b.classList.toggle('hover:bg-gray-700', !on);
+            });
+            runSafety();
+          }
+          Array.prototype.forEach.call(armBtns, function (b) { b.addEventListener('click', function () { setArm(b.getAttribute('data-arm')); }); });
+          replay.addEventListener('click', runSafety);
+          setArm('both');
+        }
+
+        // ---- Interactive 3D LiDAR click-to-DBSCAN sandbox ----
+        var ldCanvas = document.getElementById('ld-canvas');
+        if (ldCanvas) {
+          var lctx = ldCanvas.getContext('2d');
+          var ldEps = document.getElementById('ld-eps');
+          var ldEpsVal = document.getElementById('ld-eps-val');
+          var ldStatus = document.getElementById('ld-status');
+          var ldCount = document.getElementById('ld-count');
+          var ldHint = document.getElementById('ld-hint');
+
+          var lseed = 42;
+          function lrand() { lseed = (lseed * 1664525 + 1013904223) >>> 0; return lseed / 4294967296; }
+          function lrandn() { return (lrand() + lrand() + lrand() - 1.5) * 0.65; }
+
+          var lpts = [], lobjSeeds = [];
+          for (var r = 2.5; r <= 18.5; r += 0.95) {
+            var cnt = Math.floor(r * 9.5);
+            for (var i = 0; i < cnt; i++) {
+              var a = -Math.PI * 0.42 + (i / cnt) * Math.PI * 0.84 + lrandn() * 0.008;
+              var gx = Math.sin(a) * r, gy = Math.cos(a) * r;
+              if (Math.abs(gx) > 8.6 || gy < 1.2 || gy > 18.0) continue;
+              lpts.push({ x: gx, y: gy, z: lrandn() * 0.03, ground: true });
+            }
+          }
+          function addObj(cx, cy, w, l, h, yaw, n) {
+            var s0 = lpts.length, c = Math.cos(yaw), sn = Math.sin(yaw);
+            for (var i = 0; i < n; i++) {
+              var lx, ly, lz, f = lrand();
+              if (f < 0.34) { lx = (lrand() - 0.5) * w * 0.88; ly = (lrand() - 0.5) * l * 0.72; lz = h * (0.72 + lrand() * 0.28); }
+              else if (f < 0.66) { lx = (cx >= 0 ? -0.5 : 0.5) * w + lrandn() * 0.04; ly = (lrand() - 0.5) * l; lz = 0.22 + lrand() * (h - 0.24); }
+              else if (f < 0.90) { lx = (lrand() - 0.5) * w; ly = -0.5 * l + lrandn() * 0.04; lz = 0.22 + lrand() * (h - 0.24); }
+              else { lx = (cx >= 0 ? 0.5 : -0.5) * w + lrandn() * 0.04; ly = (lrand() - 0.5) * l; lz = 0.30 + lrand() * (h - 0.35); }
+              lpts.push({ x: cx + lx * c - ly * sn, y: cy + lx * sn + ly * c, z: Math.max(0.20, lz), ground: false });
+            }
+            lobjSeeds.push(s0 + Math.floor(n / 2));
+          }
+          addObj(-3.0, 6.8, 1.85, 4.3, 1.45, 0.04, 340);
+          addObj(3.3, 9.0, 2.10, 5.0, 2.00, -0.06, 400);
+          addObj(-0.4, 13.4, 1.75, 4.0, 1.40, 0.02, 290);
+          addObj(5.1, 5.1, 0.58, 0.58, 1.75, 0, 110);
+          addObj(-5.3, 4.8, 0.55, 0.55, 1.68, 0, 105);
+          [-7.6, 7.6].forEach(function (side) {
+            for (var y = 2.0; y <= 17.0; y += 0.25) lpts.push({ x: side + lrandn() * 0.06, y: y, z: 0.10 + lrand() * 0.06, ground: true });
+          });
+          ldCount.textContent = lpts.length.toLocaleString() + ' synthetic pts';
+
+          var lyaw = -0.44, lpitch = 0.46, ldist = 19.2, lboxes = [], lactive = -1, llastSeed = lobjSeeds[0];
+          var lW = 600, lH = 290, lproj = [];
+
+          function ldbscan(seedIdx, eps) {
+            var eps2 = eps * eps, ng = [];
+            for (var i = 0; i < lpts.length; i++) if (!lpts[i].ground) ng.push(i);
+            function nbrs(idx) {
+              var p = lpts[idx], out = [];
+              for (var k = 0; k < ng.length; k++) {
+                var j = ng[k], q = lpts[j], dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
+                if (dx * dx + dy * dy + dz * dz <= eps2) out.push(j);
+              }
+              return out;
+            }
+            var cl = new Set([seedIdx]), vis = new Set([seedIdx]), q = [seedIdx];
+            while (q.length) {
+              var cur = q.shift(), nb = nbrs(cur);
+              if (nb.length >= 5) nb.forEach(function (n) { cl.add(n); if (!vis.has(n)) { vis.add(n); q.push(n); } });
+            }
+            var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+            cl.forEach(function (idx) {
+              var p = lpts[idx];
+              if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+              if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+              if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+            });
+            return { seedIdx: seedIdx, eps: eps, cluster: cl, bbox: { minX: minX - 0.08, maxX: maxX + 0.08, minY: minY - 0.08, maxY: maxY + 0.08, minZ: Math.max(0, minZ - 0.15), maxZ: maxZ + 0.08 } };
+          }
+          function lproject(x, y, z) {
+            var cx = x, cy = y - 8.2, cz = z - 0.6;
+            var c1 = Math.cos(lyaw), s1 = Math.sin(lyaw), rx = cx * c1 - cy * s1, ry = cx * s1 + cy * c1;
+            var c2 = Math.cos(lpitch), s2 = Math.sin(lpitch), py = ry * c2 + cz * s2, pz = -ry * s2 + cz * c2;
+            var czm = ldist - py; if (czm < 1) return null;
+            var fov = Math.min(lW, lH) * 1.35;
+            return { sx: lW * 0.5 + (rx * fov) / czm, sy: lH * 0.56 - (pz * fov) / czm };
+          }
+          function ldraw() {
+            var dpr = window.devicePixelRatio || 1, rect = ldCanvas.getBoundingClientRect();
+            lW = rect.width || 600; lH = rect.height || 290;
+            if (ldCanvas.width !== Math.round(lW * dpr) || ldCanvas.height !== Math.round(lH * dpr)) {
+              ldCanvas.width = Math.round(lW * dpr); ldCanvas.height = Math.round(lH * dpr);
+            }
+            lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            lctx.fillStyle = '#0b1220'; lctx.fillRect(0, 0, lW, lH);
+            var ptBox = new Int16Array(lpts.length).fill(-1);
+            lboxes.forEach(function (b, bi) { b.cluster.forEach(function (idx) { ptBox[idx] = bi; }); });
+            lproj = new Array(lpts.length);
+            for (var i = 0; i < lpts.length; i++) {
+              var p = lpts[i], pr = lproject(p.x, p.y, p.z); lproj[i] = pr;
+              if (!pr || pr.sx < -4 || pr.sx > lW + 4 || pr.sy < -4 || pr.sy > lH + 4) continue;
+              var bi = ptBox[i];
+              if (bi >= 0) { lctx.fillStyle = bi === lactive ? '#38bdf8' : '#22c55e'; lctx.fillRect(pr.sx - 1.25, pr.sy - 1.25, 2.5, 2.5); }
+              else if (p.ground) { lctx.fillStyle = 'rgba(148,163,184,0.28)'; lctx.fillRect(pr.sx - 0.8, pr.sy - 0.8, 1.6, 1.6); }
+              else { lctx.fillStyle = p.z > 1.05 ? '#a78bfa' : '#38bdf8'; lctx.fillRect(pr.sx - 1.1, pr.sy - 1.1, 2.2, 2.2); }
+            }
+            var edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+            lboxes.forEach(function (b, bi) {
+              var g = b.bbox;
+              var cs = [[g.minX,g.minY,g.minZ],[g.maxX,g.minY,g.minZ],[g.maxX,g.maxY,g.minZ],[g.minX,g.maxY,g.minZ],[g.minX,g.minY,g.maxZ],[g.maxX,g.minY,g.maxZ],[g.maxX,g.maxY,g.maxZ],[g.minX,g.maxY,g.maxZ]].map(function (c) { return lproject(c[0], c[1], c[2]); });
+              if (cs.some(function (k) { return !k; })) return;
+              lctx.strokeStyle = bi === lactive ? '#38bdf8' : '#22c55e';
+              lctx.lineWidth = bi === lactive ? 2 : 1.4;
+              lctx.beginPath();
+              edges.forEach(function (e) { lctx.moveTo(cs[e[0]].sx, cs[e[0]].sy); lctx.lineTo(cs[e[1]].sx, cs[e[1]].sy); });
+              lctx.stroke();
+            });
+          }
+          function lupdateStatus() {
+            if (!lboxes.length) { ldStatus.textContent = '0 boxes — click any vehicle or pedestrian to run DBSCAN.'; return; }
+            var b = lboxes[lactive >= 0 ? lactive : lboxes.length - 1], g = b.bbox;
+            ldStatus.innerHTML = '<strong class="text-white">' + lboxes.length + ' box' + (lboxes.length > 1 ? 'es' : '') + '</strong> &middot; Active: <span class="font-mono">' + (g.maxY - g.minY).toFixed(1) + '&times;' + (g.maxX - g.minX).toFixed(1) + '&times;' + (g.maxZ - g.minZ).toFixed(1) + 'm</span> (' + b.cluster.size + ' pts, eps=' + b.eps.toFixed(2) + 'm)';
+          }
+          function laddBox(seedIdx, eps) {
+            var res = ldbscan(seedIdx, eps), rep = -1;
+            for (var i = 0; i < lboxes.length; i++) {
+              var ov = 0; res.cluster.forEach(function (p) { if (lboxes[i].cluster.has(p)) ov++; });
+              if (ov > Math.min(res.cluster.size, lboxes[i].cluster.size) * 0.4) { rep = i; break; }
+            }
+            if (rep >= 0) { lboxes[rep] = res; lactive = rep; } else { lboxes.push(res); lactive = lboxes.length - 1; }
+            llastSeed = seedIdx; lupdateStatus(); ldraw();
+          }
+          var ldrag = false, lmoved = 0, llx = 0, lly = 0;
+          ldCanvas.addEventListener('pointerdown', function (e) { ldrag = true; lmoved = 0; llx = e.clientX; lly = e.clientY; ldCanvas.setPointerCapture(e.pointerId); });
+          ldCanvas.addEventListener('pointermove', function (e) {
+            if (!ldrag) return;
+            var dx = e.clientX - llx, dy = e.clientY - lly; lmoved += Math.hypot(dx, dy); llx = e.clientX; lly = e.clientY;
+            lyaw += dx * 0.007; lpitch = Math.max(0.12, Math.min(1.28, lpitch + dy * 0.006)); ldraw();
+          });
+          ldCanvas.addEventListener('pointerup', function (e) {
+            if (!ldrag) return; ldrag = false;
+            if (lmoved < 6) {
+              var rect = ldCanvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+              var best = -1, bd = 24;
+              for (var i = 0; i < lpts.length; i++) {
+                if (lpts[i].ground || !lproj[i]) continue;
+                var d = Math.hypot(lproj[i].sx - mx, lproj[i].sy - my);
+                if (d < bd) { bd = d; best = i; }
+              }
+              if (best >= 0) { ldHint.style.opacity = '0'; laddBox(best, parseFloat(ldEps.value)); }
+              else ldStatus.textContent = 'Clicked ground — try clicking directly on a vehicle or pedestrian.';
+            }
+          });
+          ldCanvas.addEventListener('wheel', function (e) { e.preventDefault(); ldist = Math.max(9.5, Math.min(32, ldist + e.deltaY * 0.012)); ldraw(); }, { passive: false });
+          ldEps.addEventListener('input', function () {
+            var v = parseFloat(ldEps.value); ldEpsVal.textContent = v.toFixed(2) + 'm';
+            if (lboxes.length && llastSeed >= 0) { lboxes[lactive >= 0 ? lactive : lboxes.length - 1] = ldbscan(llastSeed, v); lupdateStatus(); ldraw(); }
+          });
+          document.getElementById('ld-box-all').addEventListener('click', function () {
+            var v = parseFloat(ldEps.value); lboxes = []; lobjSeeds.forEach(function (idx) { laddBox(idx, v); }); ldHint.style.opacity = '0';
+          });
+          document.getElementById('ld-clear').addEventListener('click', function () { lboxes = []; lactive = -1; lupdateStatus(); ldraw(); });
+          window.addEventListener('resize', ldraw);
+          laddBox(lobjSeeds[0], parseFloat(ldEps.value));
+        }
+      })();
+    </script>
   </body>
 </html>
